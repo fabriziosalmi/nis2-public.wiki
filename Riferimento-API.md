@@ -209,6 +209,60 @@ Scope disponibili: `scan:read`, `scan:write`, `finding:read`, `asset:read`, `rep
 
 ---
 
+## Monitor Incidenti
+
+Vista in sola lettura sugli incidenti Art. 23, che aggiunge lo stato delle scadenze usato dalla pagina Incidenti della dashboard (early warning 24 ore, notifica 72 ore, relazione finale 1 mese).
+
+| Metodo | Path | Descrizione | Auth |
+|---|---|---|---|
+| GET | `/api/v1/incident-monitor` | Elenca gli incidenti con stato delle scadenze e conto alla rovescia | Sessione |
+| GET | `/api/v1/incident-monitor/{incident_id}` | Stato delle scadenze di un singolo incidente | Sessione |
+
+Per creare o modificare un incidente si usa `/incidents`: questo router si limita a riferire.
+
+---
+
+## Certificati
+
+| Metodo | Path | Descrizione | Auth |
+|---|---|---|---|
+| POST | `/api/v1/certificates/check` | Verifica il certificato TLS di un target | Sessione, ruolo `admin` o `auditor` |
+| POST | `/api/v1/certificates/bulk-check` | Verifica più target in una sola chiamata | Sessione, ruolo `admin` o `auditor` |
+| GET | `/api/v1/certificates/ct-logs` | Voci dei log di Certificate Transparency per un dominio | Sessione |
+
+I target vengono validati prima della connessione e le porte non TLS sono rifiutate.
+
+---
+
+## Organizzazioni e Membri
+
+| Metodo | Path | Descrizione | Auth |
+|---|---|---|---|
+| POST | `/api/v1/organizations` | Crea un'organizzazione | Sessione |
+| GET | `/api/v1/organizations` | Elenca le organizzazioni di cui fai parte | Sessione |
+| GET | `/api/v1/organizations/{org_id}` | Dettaglio dell'organizzazione | Sessione |
+| PATCH | `/api/v1/organizations/{org_id}` | Aggiorna un'organizzazione | Sessione |
+| GET | `/api/v1/organizations/{org_id}/members` | Elenca i membri | Sessione |
+| POST | `/api/v1/organizations/{org_id}/members` | Invita un membro | Sessione |
+| PATCH | `/api/v1/organizations/{org_id}/members/{member_id}` | Cambia il ruolo di un membro | Sessione |
+| DELETE | `/api/v1/organizations/{org_id}/members/{member_id}` | Rimuovi un membro | Sessione |
+
+L'appartenenza è ciò che delimita ogni altra risorsa: sono queste route a decidere chi può vedere una scansione.
+
+---
+
+## Remediation
+
+| Metodo | Path | Descrizione | Auth |
+|---|---|---|---|
+| GET | `/api/v1/remediation/playbooks` | Elenca i playbook di remediation | Sessione |
+| GET | `/api/v1/remediation/playbooks/{playbook_id}` | Dettaglio del playbook | Sessione |
+| GET | `/api/v1/remediation/for-finding/{finding_id}` | Il playbook che si applica a un finding | Sessione |
+| GET | `/api/v1/remediation/estimate/{scan_id}` | Stima dello sforzo di remediation per una scansione | Sessione |
+| POST | `/api/v1/remediation/explain` | Spiega un finding in forma discorsiva | Sessione |
+
+---
+
 ## Export ACN (Italia)
 
 | Metodo | Path | Descrizione | Auth |

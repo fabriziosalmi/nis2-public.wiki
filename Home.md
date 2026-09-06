@@ -2,7 +2,7 @@
 
 Open-source platform for NIS2 Directive (EU 2022/2555) continuous posture management. It combines a governance framework, a technical validation engine, automated incident deadline tracking, and supply chain risk management into a single self-hosted system.
 
-**License**: AGPL-3.0 | **Current version**: v2.5.11 | **Language**: Python (API + Scanner), TypeScript (Web)
+**License**: AGPL-3.0 | **Current version**: v2.6.10 | **Language**: Python (API + Scanner), TypeScript (Web)
 
 ---
 

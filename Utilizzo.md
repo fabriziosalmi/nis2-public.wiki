@@ -104,7 +104,7 @@ I report esportano i dati della scansione in formato adatto a presentazioni al C
 1. Vai a **Report** e clicca su **Genera Report**.
 2. Seleziona una scansione completata.
 3. Scegli un formato:
-   - **PDF**: orientato al management, include matrice di conformità e riepilogo finding
+   - **PDF**: il dossier NIS2 completo, non solo la matrice di scansione. Dalla v2.6.0 include le sezioni governance (Art. 21), incidenti (Art. 23), filiera (Art. 18) e BIA, un donut del punteggio, una heatmap di copertura Art. 21 a-j e la distribuzione per severità. Prodotto in PDF/A-2b, taggato e accessibile, con font incorporato e localizzato in tutte le lingue supportate
    - **JSON**: leggibile da macchina, include dettaglio completo dei finding
    - **CSV**: esportazione tabellare dei finding per analisi su foglio di calcolo
    - **HTML**: pagina autonoma per archiviazione
@@ -207,6 +207,29 @@ I campi opzionali influenzano il punteggio:
 ### Punteggio fornitore
 
 Ogni fornitore riceve un punteggio di sicurezza da 0 a 100 calcolato con una formula documentata. La formula e i pesi sono accessibili pubblicamente all'endpoint `GET /api/v1/vendors/score-formula` — gli auditor possono verificare il calcolo in modo indipendente.
+
+---
+
+## Pagine della dashboard
+
+Dalla v2.6.0 le funzioni che erano solo API hanno un'interfaccia completa. Nella barra laterale:
+
+| Pagina | Route | Cosa mostra |
+|---|---|---|
+| Incidenti | `/dashboard/incidents` | Il monitor delle scadenze Art. 23, con conto alla rovescia per gli obblighi a 24 ore, 72 ore e 1 mese |
+| Governance | `/dashboard/governance` | La checklist Art. 21 da 30 voci, il punteggio pesato e un pulsante che esegue il ponte scanner-conformità in tempo reale |
+| Fornitori | `/dashboard/vendors` | Rischio di filiera Art. 18: criticità, accesso ai dati, punteggio di sicurezza |
+| Impatto sul business | `/dashboard/bia` | La tabella di continuità: RTO, RPO, MTPD, BCP e DRP per processo |
+
+Tutte le pagine sono localizzate in tutte e cinque le lingue supportate.
+
+---
+
+## Business Impact Analysis
+
+La pagina BIA registra, per ogni processo di business, gli obiettivi di ripristino che NIS2 si aspetta siano stati definiti: **RTO** (per quanto puoi restare fermo), **RPO** (quanti dati puoi permetterti di perdere) e **MTPD** (il punto oltre il quale il danno non è più recuperabile), insieme all'esistenza di un piano di continuità operativa e di un piano di disaster recovery.
+
+Il valore non è la tabella in sé, sono i vuoti che rende visibili: un processo con RTO di due ore e nessun DRP è una contraddizione documentata, ed è esattamente ciò che un auditor chiede.
 
 ---
 

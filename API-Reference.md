@@ -240,6 +240,60 @@ Available scopes: `scan:read`, `scan:write`, `finding:read`, `asset:read`, `repo
 
 ---
 
+## Incident Monitor
+
+Read-only view over the Art. 23 incidents, adding the deadline state used by the Incidents dashboard page (24 hour early warning, 72 hour notification, 1 month final report).
+
+| Method | Path | Description | Auth |
+|---|---|---|---|
+| GET | `/api/v1/incident-monitor` | List incidents with their deadline state and countdowns | Session |
+| GET | `/api/v1/incident-monitor/{incident_id}` | Deadline state for one incident | Session |
+
+Use `/incidents` to create or change an incident; this router only reports on them.
+
+---
+
+## Certificates
+
+| Method | Path | Description | Auth |
+|---|---|---|---|
+| POST | `/api/v1/certificates/check` | Check the TLS certificate of one target | Session, role `admin` or `auditor` |
+| POST | `/api/v1/certificates/bulk-check` | Check several targets in one call | Session, role `admin` or `auditor` |
+| GET | `/api/v1/certificates/ct-logs` | Certificate Transparency log entries for a domain | Session |
+
+Targets are validated before connection and non-TLS ports are refused.
+
+---
+
+## Organizations and Members
+
+| Method | Path | Description | Auth |
+|---|---|---|---|
+| POST | `/api/v1/organizations` | Create an organisation | Session |
+| GET | `/api/v1/organizations` | List the organisations you belong to | Session |
+| GET | `/api/v1/organizations/{org_id}` | Organisation detail | Session |
+| PATCH | `/api/v1/organizations/{org_id}` | Update an organisation | Session |
+| GET | `/api/v1/organizations/{org_id}/members` | List members | Session |
+| POST | `/api/v1/organizations/{org_id}/members` | Invite a member | Session |
+| PATCH | `/api/v1/organizations/{org_id}/members/{member_id}` | Change a member's role | Session |
+| DELETE | `/api/v1/organizations/{org_id}/members/{member_id}` | Remove a member | Session |
+
+Membership is what scopes every other resource, so these routes decide who can see a scan at all.
+
+---
+
+## Remediation
+
+| Method | Path | Description | Auth |
+|---|---|---|---|
+| GET | `/api/v1/remediation/playbooks` | List remediation playbooks | Session |
+| GET | `/api/v1/remediation/playbooks/{playbook_id}` | Playbook detail | Session |
+| GET | `/api/v1/remediation/for-finding/{finding_id}` | The playbook that applies to a finding | Session |
+| GET | `/api/v1/remediation/estimate/{scan_id}` | Remediation effort estimate for a scan | Session |
+| POST | `/api/v1/remediation/explain` | Explain a finding in prose | Session |
+
+---
+
 ## ACN Export (Italy)
 
 | Method | Path | Description | Auth |

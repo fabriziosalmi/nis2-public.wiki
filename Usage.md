@@ -110,7 +110,7 @@ Reports export scan data in a format suitable for board presentations, auditor s
 1. Navigate to **Reports** and click **Generate Report**.
 2. Select a completed scan.
 3. Choose a format:
-   - **PDF**: executive-friendly, includes compliance matrix and finding summary
+   - **PDF**: the full NIS2 dossier, not just the scan matrix. Since v2.6.0 it carries the governance (Art. 21), incident (Art. 23), supply chain (Art. 18) and BIA sections, a score donut, an Art. 21 a-j coverage heatmap and a severity distribution. Produced as PDF/A-2b, tagged and accessible, with an embedded font, and localised into all supported languages
    - **JSON**: machine-readable, includes full finding detail
    - **CSV**: tabular findings export for spreadsheet analysis
    - **HTML**: self-contained page for archiving
@@ -217,6 +217,29 @@ Optional fields that affect the scoring formula:
 ### Vendor score
 
 Each vendor receives a 0–100 security score computed from a documented formula. The formula and its weights are publicly accessible at `GET /api/v1/vendors/score-formula` — auditors can verify the calculation independently.
+
+---
+
+## Dashboard pages
+
+Since v2.6.0 the capabilities that were API-only have a full interface. The sidebar covers:
+
+| Page | Route | What it shows |
+|---|---|---|
+| Incidents | `/dashboard/incidents` | The Art. 23 deadline monitor, with live countdowns to the 24 hour, 72 hour and 1 month obligations |
+| Governance | `/dashboard/governance` | The 30-item Art. 21 checklist, the weighted score, and a button that runs the scanner-to-compliance bridge live |
+| Suppliers | `/dashboard/vendors` | Art. 18 supply chain risk: criticality, data access, security score |
+| Business Impact | `/dashboard/bia` | The continuity table: RTO, RPO, MTPD, BCP and DRP per process |
+
+All of them are localised across the five supported locales.
+
+---
+
+## Business Impact Analysis
+
+The BIA page records, per business process, the recovery objectives that NIS2 expects you to have thought about: **RTO** (how long you can be down), **RPO** (how much data you can afford to lose), and **MTPD** (the point past which the damage is no longer recoverable), along with whether a business continuity plan and a disaster recovery plan exist.
+
+The value is not the table itself, it is the gaps it makes visible: a process with a two hour RTO and no DRP is a documented contradiction, which is exactly what an auditor asks about.
 
 ---
 
