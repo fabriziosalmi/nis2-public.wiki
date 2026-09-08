@@ -94,10 +94,11 @@ Generated reports (PDF, JSON, CSV, HTML, JUnit XML) are written to `/tmp/nis2-re
 
 | Variable | Default | Description |
 |---|---|---|
-| `NEXTAUTH_URL` | `http://localhost:8077` | NextAuth base URL. Set to your public HTTPS URL in production |
-| `NEXTAUTH_SECRET` | — | **Required** — NextAuth session encryption secret. Generate with `openssl rand -hex 32` |
-| `API_URL` | `http://localhost:8000` | Internal API URL used by Next.js server-side rendering |
 | `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | Public API URL used by the browser. Set to your public HTTPS URL in production |
+
+`NEXTAUTH_URL`, `NEXTAUTH_SECRET` and `API_URL` were listed here until 2.6.x.
+`next-auth` is not a dependency of `packages/web` and nothing reads any of the
+three; if your `.env` still carries them they are inert and can be deleted.
 
 ---
 

@@ -5,7 +5,9 @@
 | Segreto | Posizione | Scopo | Rotazione raccomandata |
 |---|---|---|---|
 | `JWT_SECRET` | `.env` | Firma gli access token e refresh token | Ogni 90 giorni |
-| `NEXTAUTH_SECRET` | `.env` | Firma i cookie di sessione Next.js | Ogni 90 giorni |
+| `DATA_ENCRYPTION_KEY` | `.env` | Cifra a riposo i seed MFA, le credenziali di notifica e le evidenze dei segreti esposti | Ogni 180 giorni — **leggi prima la procedura sotto** |
+| `NIS2_APP_PASSWORD` | `.env` | Il ruolo di database NOSUPERUSER usato a runtime, quello che rende vincolante la RLS | Ogni 180 giorni |
+| `REDIS_PASSWORD` | `.env` | Autenticazione Redis (broker + contatori di rate limit) | Al bisogno |
 | `POSTGRES_PASSWORD` | `.env` | Autenticazione PostgreSQL | Ogni 180 giorni |
 | `JWT_PRIVATE_KEY` | `.env` | Chiave di firma JWT RS256 (se RS256 è in uso) | Ogni 180 giorni |
 | `SMTP_PASSWORD` | `.env` | Autenticazione relay SMTP | Secondo necessità |
@@ -17,7 +19,7 @@ Effettua la rotazione anche dopo ogni cambio nel team e dopo qualsiasi esposizio
 ## Generare Segreti Forti
 
 ```bash
-# Segreto casuale a 256 bit (raccomandato per JWT_SECRET, NEXTAUTH_SECRET)
+# Segreto casuale a 256 bit (raccomandato per JWT_SECRET, DATA_ENCRYPTION_KEY)
 openssl rand -hex 32
 
 # Segreto casuale in Base64 (alternativa)
@@ -53,15 +55,47 @@ curl -s https://nis2.esempio.it/api/v1/health
 
 Non esiste un periodo di grazia con doppia chiave. La rotazione invalida tutte le sessioni simultaneamente.
 
-### NEXTAUTH_SECRET
+### DATA_ENCRYPTION_KEY
 
-**Impatto**: tutte le sessioni frontend vengono invalidate. Gli utenti vengono disconnessi dalla dashboard web.
+**È l'unica rotazione che può causare perdita di dati se eseguita alla leggera.**
+
+`DATA_ENCRYPTION_KEY` cifra a riposo tutti i seed TOTP/MFA, tutte le credenziali
+dei canali di notifica e le evidenze dei segreti esposti allegate ai finding.
+Sostituirla senza ri-cifrare rende illeggibile tutto questo — e fino alla 2.6.16
+il guasto era silenzioso: il percorso di decifratura restituiva il testo cifrato
+invece di sollevare un errore, quindi l'unico sintomo era che i codici MFA di
+ogni utente smettevano di corrispondere.
+
+Ruota con una sovrapposizione, non con uno stacco netto:
 
 ```bash
-NEW_SECRET=$(openssl rand -hex 32)
-sed -i "s/^NEXTAUTH_SECRET=.*/NEXTAUTH_SECRET=$NEW_SECRET/" .env
-docker compose -f infra/docker/docker-compose.prod.yml restart web
+# 1. La vecchia chiave diventa il fallback, la nuova diventa quella corrente.
+OLD_KEY=$(grep '^DATA_ENCRYPTION_KEY=' .env | cut -d= -f2-)
+NEW_KEY=$(openssl rand -base64 32)
+sed -i "s|^DATA_ENCRYPTION_KEY=.*|DATA_ENCRYPTION_KEY=$NEW_KEY|" .env
+echo "DATA_ENCRYPTION_KEY_PREVIOUS=$OLD_KEY" >> .env
+
+# 2. Riavvia: entrambe le chiavi sono accettate in lettura, le nuove scritture usano la nuova.
+docker compose -f infra/docker/docker-compose.prod.yml up -d api celery-worker
+
+# 3. Verifica cosa verrebbe spostato, poi spostalo.
+make reencrypt-dry-run
+make reencrypt
+
+# 4. Rimuovi il fallback e riavvia. Da qui in poi ciò che è sfuggito fallisce in modo rumoroso.
+sed -i '/^DATA_ENCRYPTION_KEY_PREVIOUS=/d' .env
+docker compose -f infra/docker/docker-compose.prod.yml up -d api celery-worker
 ```
+
+**Impatto**: nessuno, se la sequenza viene rispettata — nessun utente viene
+disconnesso e nessuna registrazione MFA va persa. Saltare il passo 3 fa perdere
+ogni registrazione MFA e ogni credenziale di canale memorizzata.
+
+**Periodo di grazia**: finché `DATA_ENCRYPTION_KEY_PREVIOUS` resta impostata.
+Rimuovila quando il passo 3 riporta zero valori illeggibili.
+
+La versione canonica di questa procedura è nel repository, in
+`docs/it/guide/secrets-rotation.md`.
 
 ### POSTGRES_PASSWORD
 
@@ -104,7 +138,8 @@ Prima di andare in produzione:
 
 - [ ] `.env` è nel `.gitignore` e non è versionato nel repository
 - [ ] Tutti i segreti sono composti da almeno 32 caratteri di dati casuali
-- [ ] `JWT_SECRET` e `NEXTAUTH_SECRET` sono valori diversi tra loro
+- [ ] `JWT_SECRET` e `DATA_ENCRYPTION_KEY` sono valori diversi tra loro
+- [ ] `DATA_ENCRYPTION_KEY` ha una copia di sicurezza in un posto diverso dal backup del database: se la si perde ogni colonna cifrata diventa illeggibile e nessun ripristino la recupera
 - [ ] I segreti di produzione differiscono dai valori predefiniti di sviluppo e da qualsiasi valore segnaposto usato in CI/CD
 - [ ] I permessi del file `.env` sono limitati: `chmod 600 .env`
 - [ ] I segreti non vengono scritti nei log dell'applicazione

@@ -41,16 +41,20 @@ At minimum, set the following:
 DOMAIN=nis2.example.com
 
 # Generate strong secrets (run these commands and paste the output)
-JWT_SECRET=$(openssl rand -hex 32)
-NEXTAUTH_SECRET=$(openssl rand -hex 32)
+JWT_SECRET=$(openssl rand -base64 32)
+DATA_ENCRYPTION_KEY=$(openssl rand -base64 32)
+NIS2_APP_PASSWORD=$(openssl rand -base64 24)
 
 # PostgreSQL credentials
 POSTGRES_PASSWORD=<strong-random-password>
-DATABASE_URL=postgresql+asyncpg://nis2:<strong-random-password>@postgres:5432/nis2
-DATABASE_URL_SYNC=postgresql://nis2:<strong-random-password>@postgres:5432/nis2
+# TWO identities. Tenant isolation rests on Postgres row-level security, and
+# Postgres bypasses RLS unconditionally for SUPERUSER/BYPASSRLS roles, so the
+# application connects as a plain role and something else owns the schema.
+# The API refuses to serve in production if its runtime role is privileged.
+DATABASE_URL=postgresql+asyncpg://nis2_app:<strong-random-password>@postgres:5432/nis2
+MIGRATION_DATABASE_URL=postgresql+asyncpg://nis2:<strong-random-password>@postgres:5432/nis2
 
-# Frontend URLs
-NEXTAUTH_URL=https://nis2.example.com
+# Where the browser reaches the API
 NEXT_PUBLIC_API_URL=https://nis2.example.com/api
 
 # Set environment to production — enables JWT validation, CORS enforcement, RLS checks

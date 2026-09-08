@@ -173,12 +173,11 @@ Valid `format` values: `pdf`, `json`, `csv`, `html`, `junit_xml`.
 
 | Method | Path | Description | Auth |
 |---|---|---|---|
-| GET | `/api/v1/scan-schedules` | List schedules | Session |
-| POST | `/api/v1/scan-schedules` | Create a schedule | Session |
-| GET | `/api/v1/scan-schedules/{schedule_id}` | Get schedule detail | Session |
-| PATCH | `/api/v1/scan-schedules/{schedule_id}` | Update a schedule | Session |
-| DELETE | `/api/v1/scan-schedules/{schedule_id}` | Delete a schedule | Session |
-| POST | `/api/v1/scan-schedules/{schedule_id}/run-now` | Trigger a schedule immediately | Session |
+| GET | `/api/v1/schedules` | List schedules | Session |
+| POST | `/api/v1/schedules` | Create a schedule | Session |
+| PATCH | `/api/v1/schedules/{schedule_id}` | Update a schedule | Session |
+| DELETE | `/api/v1/schedules/{schedule_id}` | Delete a schedule | Session |
+| POST | `/api/v1/schedules/{schedule_id}/run` | Trigger a schedule immediately | Session |
 
 ---
 

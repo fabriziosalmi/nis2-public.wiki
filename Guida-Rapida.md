@@ -30,8 +30,8 @@ cp .env.example .env
 Apri `.env` e imposta almeno questi due valori:
 
 ```bash
-JWT_SECRET=$(openssl rand -hex 32)
-NEXTAUTH_SECRET=$(openssl rand -hex 32)
+JWT_SECRET=$(openssl rand -base64 32)
+DATA_ENCRYPTION_KEY=$(openssl rand -base64 32)
 ```
 
 Sostituisci i valori segnaposto nel file con l'output di questi comandi. Tutti gli altri valori predefiniti funzionano per lo sviluppo locale. Consulta la pagina [[Configurazione]] per il riferimento completo alle variabili.

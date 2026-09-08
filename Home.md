@@ -60,7 +60,7 @@ The scanner probes the observable technical surface. The governance framework is
 # Development
 git clone https://github.com/fabriziosalmi/nis2-public.git
 cd nis2-public
-cp .env.example .env   # edit JWT_SECRET and NEXTAUTH_SECRET
+cp .env.example .env   # edit JWT_SECRET and DATA_ENCRYPTION_KEY
 make dev               # starts all services
 
 # Production

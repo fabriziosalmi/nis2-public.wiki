@@ -151,12 +151,11 @@ Formati validi: `pdf`, `json`, `csv`, `html`, `junit_xml`.
 
 | Metodo | Path | Descrizione | Auth |
 |---|---|---|---|
-| GET | `/api/v1/scan-schedules` | Elenca gli schedule | Sessione |
-| POST | `/api/v1/scan-schedules` | Crea uno schedule | Sessione |
-| GET | `/api/v1/scan-schedules/{schedule_id}` | Ottieni il dettaglio dello schedule | Sessione |
-| PATCH | `/api/v1/scan-schedules/{schedule_id}` | Aggiorna uno schedule | Sessione |
-| DELETE | `/api/v1/scan-schedules/{schedule_id}` | Elimina uno schedule | Sessione |
-| POST | `/api/v1/scan-schedules/{schedule_id}/run-now` | Avvia lo schedule immediatamente | Sessione |
+| GET | `/api/v1/schedules` | Elenca gli schedule | Sessione |
+| POST | `/api/v1/schedules` | Crea uno schedule | Sessione |
+| PATCH | `/api/v1/schedules/{schedule_id}` | Aggiorna uno schedule | Sessione |
+| DELETE | `/api/v1/schedules/{schedule_id}` | Elimina uno schedule | Sessione |
+| POST | `/api/v1/schedules/{schedule_id}/run` | Avvia lo schedule immediatamente | Sessione |
 
 ---
 

@@ -5,7 +5,9 @@
 | Secret | Location | Purpose | Recommended rotation |
 |---|---|---|---|
 | `JWT_SECRET` | `.env` | Signs access and refresh tokens | Every 90 days |
-| `NEXTAUTH_SECRET` | `.env` | Signs Next.js session cookies | Every 90 days |
+| `DATA_ENCRYPTION_KEY` | `.env` | Encrypts MFA seeds, notification credentials and leaked-secret evidence at rest | Every 180 days — **read the procedure below first** |
+| `NIS2_APP_PASSWORD` | `.env` | The NOSUPERUSER runtime database role that makes RLS bind | Every 180 days |
+| `REDIS_PASSWORD` | `.env` | Redis authentication (broker + rate-limit counters) | As needed |
 | `POSTGRES_PASSWORD` | `.env` | PostgreSQL authentication | Every 180 days |
 | `JWT_PRIVATE_KEY` | `.env` | RS256 JWT signing key (if RS256 is used) | Every 180 days |
 | `SMTP_PASSWORD` | `.env` | SMTP relay authentication | As needed |
@@ -17,7 +19,7 @@ Also rotate after any team member departure and after any suspected or confirmed
 ## Generating Strong Secrets
 
 ```bash
-# 256-bit random secret (recommended for JWT_SECRET, NEXTAUTH_SECRET)
+# 256-bit random secret (recommended for JWT_SECRET, DATA_ENCRYPTION_KEY)
 openssl rand -hex 32
 
 # Base64-encoded random secret (alternative)
@@ -53,15 +55,47 @@ curl -s https://nis2.example.com/api/v1/health
 
 There is no dual-key grace period. Rotation invalidates all sessions simultaneously.
 
-### NEXTAUTH_SECRET
+### DATA_ENCRYPTION_KEY
 
-**Impact**: all frontend sessions are invalidated. Users are signed out of the web dashboard.
+**This is the one rotation that can lose data if performed naively.**
+
+`DATA_ENCRYPTION_KEY` encrypts, at rest, every TOTP/MFA seed, every notification
+channel credential, and the leaked-secret evidence attached to findings.
+Replacing it without re-encrypting leaves all of those unreadable — and until
+2.6.16 the failure was silent: the decrypt path returned the ciphertext instead
+of raising, so the only symptom was every MFA-enrolled user finding that their
+codes no longer matched.
+
+Rotate through an overlap, not a cliff:
 
 ```bash
-NEW_SECRET=$(openssl rand -hex 32)
-sed -i "s/^NEXTAUTH_SECRET=.*/NEXTAUTH_SECRET=$NEW_SECRET/" .env
-docker compose -f infra/docker/docker-compose.prod.yml restart web
+# 1. Old key becomes the fallback; new key becomes current.
+OLD_KEY=$(grep '^DATA_ENCRYPTION_KEY=' .env | cut -d= -f2-)
+NEW_KEY=$(openssl rand -base64 32)
+sed -i "s|^DATA_ENCRYPTION_KEY=.*|DATA_ENCRYPTION_KEY=$NEW_KEY|" .env
+echo "DATA_ENCRYPTION_KEY_PREVIOUS=$OLD_KEY" >> .env
+
+# 2. Restart so both keys are accepted for reading. New writes use the new key.
+docker compose -f infra/docker/docker-compose.prod.yml up -d api celery-worker
+
+# 3. Check what would move, then move it.
+make reencrypt-dry-run
+make reencrypt
+
+# 4. Remove the fallback and restart. Anything missed now fails loudly.
+sed -i '/^DATA_ENCRYPTION_KEY_PREVIOUS=/d' .env
+docker compose -f infra/docker/docker-compose.prod.yml up -d api celery-worker
 ```
+
+**Impact**: none, if the sequence is followed — no user is logged out and no MFA
+enrolment is lost. Skipping step 3 loses every MFA enrolment and every stored
+channel credential.
+
+**Grace period**: as long as `DATA_ENCRYPTION_KEY_PREVIOUS` remains set. Remove
+it once step 3 reports zero unreadable values.
+
+See [[Secrets-Rotation]] in the repository (`docs/guide/secrets-rotation.md`) for
+the canonical version of this procedure.
 
 ### POSTGRES_PASSWORD
 
@@ -104,7 +138,8 @@ Before going to production:
 
 - [ ] `.env` is in `.gitignore` and not committed to version control
 - [ ] All secrets are at least 32 characters of random data
-- [ ] `JWT_SECRET` and `NEXTAUTH_SECRET` are different values
+- [ ] `JWT_SECRET` and `DATA_ENCRYPTION_KEY` are different values
+- [ ] `DATA_ENCRYPTION_KEY` is backed up somewhere the database backup is not — losing it makes every encrypted column unreadable, and no restore brings it back
 - [ ] Production secrets differ from development defaults and from any CI/CD placeholder values
 - [ ] `.env` file permissions are restricted: `chmod 600 .env`
 - [ ] Secrets are not written to application logs

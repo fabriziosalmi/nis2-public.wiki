@@ -92,10 +92,11 @@ Imposta `JWT_PRIVATE_KEY` e `JWT_PUBLIC_KEY` con il contenuto di questi file.
 
 | Variabile | Predefinito | Descrizione |
 |---|---|---|
-| `NEXTAUTH_URL` | `http://localhost:8077` | URL base di NextAuth. In produzione impostare all'URL HTTPS pubblico |
-| `NEXTAUTH_SECRET` | — | **Obbligatorio** — segreto di cifratura sessione NextAuth. Genera con `openssl rand -hex 32` |
-| `API_URL` | `http://localhost:8000` | URL API interno usato dal rendering server-side di Next.js |
 | `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | URL API pubblico usato dal browser. In produzione impostare all'URL HTTPS pubblico |
+
+`NEXTAUTH_URL`, `NEXTAUTH_SECRET` e `API_URL` sono rimaste elencate qui fino
+alla 2.6.x. `next-auth` non è una dipendenza di `packages/web` e nessuna delle
+tre viene letta: se sono ancora nel tuo `.env` sono inerti e puoi rimuoverle.
 
 ---
 
