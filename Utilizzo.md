@@ -127,7 +127,7 @@ I report esportano i dati della scansione in formato adatto a presentazioni al C
 1. Vai a **Report** e clicca su **Genera Report**.
 2. Seleziona una scansione completata.
 3. Scegli un formato:
-   - **PDF**: il dossier NIS2 completo, non solo la matrice di scansione. Dalla v2.6.0 include le sezioni governance (Art. 21), incidenti (Art. 23), filiera (Art. 18) e BIA, un donut del punteggio, una heatmap di copertura Art. 21 a-j e la distribuzione per severità. Prodotto in PDF/A-2b, taggato e accessibile, con font incorporato e localizzato in tutte le lingue supportate
+   - **PDF**: il dossier NIS2 completo, non solo la matrice di scansione. Dalla v2.6.0 include le sezioni governance (Art. 21), incidenti (Art. 23), filiera (Art. 21(2)(d)) e BIA, un donut del punteggio, una heatmap di copertura Art. 21 a-j e la distribuzione per severità. Prodotto in PDF/A-2b, taggato e accessibile, con font incorporato e localizzato in tutte le lingue supportate. Ha anche una sezione sulla prontezza crittografica: gli endpoint TLS che accettano il gruppo ibrido post-quantum X25519MLKEM768, con le chiavi della loro catena di certificati; i fornitori senza roadmap post-quantum; i processi i cui dati devono restare riservati per 10 anni o più. I titoli delle voci di governance compaiono nella lingua del report. Dopo la checklist di governance c'è il registro delle delibere degli organi di amministrazione e direttivi (art. 23): per ogni misura ACN che richiede la loro approvazione, la data dell'ultima delibera in vigore oppure "non registrata", poi ogni delibera registrata con data, organo, tipo, riferimento al verbale e stato (in vigore, correzione, sostituita)
    - **JSON**: leggibile da macchina, include dettaglio completo dei finding
    - **CSV**: esportazione tabellare dei finding per analisi su foglio di calcolo
    - **HTML**: pagina autonoma per archiviazione
@@ -187,12 +187,22 @@ La sezione **Governance** copre i requisiti organizzativi e non tecnici di NIS2 
 
 ### Checklist
 
-La checklist a 30 voci incrocia i sotto-paragrafi dell'Art. 21 NIS2. Ogni voce ha:
-- Uno stato (`pending`, `in_progress`, `compliant`, `not_applicable`)
+La checklist a 34 voci incrocia i sotto-paragrafi dell'Art. 21 NIS2. Ogni voce ha:
+- Uno stato (`not_started`, `in_progress`, `done`, `not_applicable`)
 - Un responsabile (testo libero — es. `IT Manager`, `Legale`, `CISO`)
 - Un campo evidenza (riferimento documentale o URL)
 
 Consulta [Checklist-Governance](Checklist-Governance) per l'elenco completo delle voci e le istruzioni d'uso.
+
+Quando il modello della checklist cambia, la pagina Governance indica quante voci sono nuove o modificate, e **Applica il modello** (`POST /api/v1/governance/sync-template`, admin) le aggiunge e le aggiorna per codice voce senza toccare stato, responsabile ed evidenze.
+
+### Delibere degli organi
+
+Le approvazioni e le altre decisioni degli organi di amministrazione e direttivi (D.Lgs 138/2024, art. 23) vanno nel registro in `/dashboard/board-decisions`. Ogni delibera ha una data, l'organo che l'ha presa, un tipo, il testo, un riferimento facoltativo al verbale, le voci della checklist a cui si riferisce (per esempio G-03) e le misure ACN che approva.
+
+- Una delibera registrata non si modifica né si cancella. Per correggerla se ne registra una nuova con **Sostituisci**: la precedente resta, segnata come sostituita.
+- Il riquadro di copertura elenca le otto misure della Determinazione ACN 379907/2025 che richiedono l'approvazione degli organi (GV.RR-02, GV.PO-01, ID.RA-05, ID.RA-06, ID.RA-08, ID.IM-04, PR.AT-01, RS.MA-01) con la data dell'ultima delibera in vigore.
+- Registrano le delibere gli admin e gli auditor; tutti i membri possono leggere il registro.
 
 ### Registro Rischi
 
@@ -218,7 +228,7 @@ Gli alert vengono inviati tramite canali di notifica configurati (email, webhook
 
 ---
 
-## Vendor Risk Management (Art. 18)
+## Vendor Risk Management (Art. 21(2)(d))
 
 Monitora i fornitori terzi e valuta la loro postura di sicurezza.
 
@@ -233,7 +243,7 @@ I campi opzionali influenzano il punteggio:
 - Certificazioni ISO 27001, SOC 2, CSA STAR
 - Recenza dell'audit
 - Clausole di sicurezza e SLA nel contratto
-- Flag di rilevanza Art. 18 ACN (Italia)
+- Flag di fornitore rilevante NIS per l'elenco ACN (Determinazione ACN 314287/2026, art. 18)
 
 ### Punteggio fornitore
 
@@ -248,8 +258,9 @@ Dalla v2.6.0 le funzioni che erano solo API hanno un'interfaccia completa. Nella
 | Pagina | Route | Cosa mostra |
 |---|---|---|
 | Incidenti | `/dashboard/incidents` | Il monitor delle scadenze Art. 23, con conto alla rovescia per gli obblighi a 24 ore, 72 ore e 1 mese |
-| Governance | `/dashboard/governance` | La checklist Art. 21 da 30 voci, il punteggio pesato e un pulsante che esegue il ponte scanner-conformità in tempo reale |
-| Fornitori | `/dashboard/vendors` | Rischio di filiera Art. 18: criticità, accesso ai dati, punteggio di sicurezza |
+| Governance | `/dashboard/governance` | La checklist Art. 21 da 34 voci, il punteggio pesato e un pulsante che esegue il ponte scanner-conformità in tempo reale |
+| Delibere | `/dashboard/board-decisions` | Il registro di sola aggiunta delle delibere degli organi e la data dell'ultima approvazione di ciascuna misura ACN che la richiede |
+| Fornitori | `/dashboard/vendors` | Rischio di filiera (Art. 21(2)(d)): criticità, accesso ai dati, punteggio di sicurezza |
 | Impatto sul business | `/dashboard/bia` | La tabella di continuità: RTO, RPO, MTPD, BCP e DRP per processo |
 
 Tutte le pagine sono localizzate in tutte e cinque le lingue supportate.

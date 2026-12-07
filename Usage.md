@@ -132,7 +132,7 @@ Reports export scan data in a format suitable for board presentations, auditor s
 1. Navigate to **Reports** and click **Generate Report**.
 2. Select a completed scan.
 3. Choose a format:
-   - **PDF**: the full NIS2 dossier, not just the scan matrix. Since v2.6.0 it carries the governance (Art. 21), incident (Art. 23), supply chain (Art. 18) and BIA sections, a score donut, an Art. 21 a-j coverage heatmap and a severity distribution. Produced as PDF/A-2b, tagged and accessible, with an embedded font, and localised into all supported languages
+   - **PDF**: the full NIS2 dossier, not just the scan matrix. Since v2.6.0 it carries the governance (Art. 21), incident (Art. 23), supply chain (Art. 21(2)(d)) and BIA sections, a score donut, an Art. 21 a-j coverage heatmap and a severity distribution. Produced as PDF/A-2b, tagged and accessible, with an embedded font, and localised into all supported languages. It also has a cryptographic readiness section: the TLS endpoints that accept the hybrid post-quantum group X25519MLKEM768, with their certificate chain keys; the suppliers without a post-quantum roadmap; the processes whose data must stay confidential for 10 years or more. Governance item titles appear in the report language. After the governance checklist comes the register of decisions of the management bodies (art. 23): for each ACN measure that requires their approval, the date of the latest decision in force or "not recorded", then every recorded decision with its date, body, type, minutes reference and status (in force, correction, superseded)
    - **JSON**: machine-readable, includes full finding detail
    - **CSV**: tabular findings export for spreadsheet analysis
    - **HTML**: self-contained page for archiving
@@ -193,12 +193,22 @@ The **Governance** section covers organisational and non-technical NIS2 requirem
 
 ### Checklist
 
-The 30-item checklist cross-references NIS2 Art. 21 sub-paragraphs. Each item has:
-- A status (`pending`, `in_progress`, `compliant`, `not_applicable`)
+The 34-item checklist cross-references NIS2 Art. 21 sub-paragraphs. Each item has:
+- A status (`not_started`, `in_progress`, `done`, `not_applicable`)
 - An owner (free text — e.g. `IT Manager`, `Legal`, `CISO`)
 - An evidence field (document reference or URL)
 
 Work through the checklist alongside technical scanning. Most items require human verification, policy documents, or board decisions. See [Governance Checklist](Governance-Checklist) for the full item list.
+
+When the checklist template changes, the Governance page shows how many items are new or changed, and **Apply template** (`POST /api/v1/governance/sync-template`, admin) adds and refreshes them by item ID without touching status, owner or evidence.
+
+### Board decisions
+
+Approvals and other decisions of the management bodies (D.Lgs 138/2024, art. 23) go in the register at `/dashboard/board-decisions`. Each decision has a date, the body that took it, a type, its text, an optional minutes reference, the checklist items it covers (for example G-03) and the ACN measures it approves.
+
+- A recorded decision cannot be edited or deleted. To correct one, record a new decision with **Supersede**: the old one stays, marked as superseded.
+- The coverage card lists the eight measures of Determinazione ACN 379907/2025 that require approval by the management bodies (GV.RR-02, GV.PO-01, ID.RA-05, ID.RA-06, ID.RA-08, ID.IM-04, PR.AT-01, RS.MA-01) with the date of the latest decision in force.
+- Admins and auditors record decisions; every member can read the register.
 
 ### Risk Register
 
@@ -226,7 +236,7 @@ Alerts are dispatched through configured notification channels (email, webhook, 
 
 ---
 
-## Vendor Risk Management (Art. 18)
+## Vendor Risk Management (Art. 21(2)(d))
 
 Track third-party vendors and assess their security posture.
 
@@ -241,7 +251,7 @@ Optional fields that affect the scoring formula:
 - ISO 27001, SOC2, CSA STAR certifications
 - Audit recency
 - Security clauses and SLA in contract
-- ACN Art. 18 relevance flag (Italy)
+- Relevant NIS supplier flag for the ACN list (Determinazione ACN 314287/2026, art. 18)
 
 ### Vendor score
 
@@ -256,8 +266,9 @@ Since v2.6.0 the capabilities that were API-only have a full interface. The side
 | Page | Route | What it shows |
 |---|---|---|
 | Incidents | `/dashboard/incidents` | The Art. 23 deadline monitor, with live countdowns to the 24 hour, 72 hour and 1 month obligations |
-| Governance | `/dashboard/governance` | The 30-item Art. 21 checklist, the weighted score, and a button that runs the scanner-to-compliance bridge live |
-| Suppliers | `/dashboard/vendors` | Art. 18 supply chain risk: criticality, data access, security score |
+| Governance | `/dashboard/governance` | The 34-item Art. 21 checklist, the weighted score, and a button that runs the scanner-to-compliance bridge live |
+| Board decisions | `/dashboard/board-decisions` | The append-only register of management-body decisions and the date each ACN approval measure was last approved |
+| Suppliers | `/dashboard/vendors` | Art. 21(2)(d) supply chain risk: criticality, data access, security score |
 | Business Impact | `/dashboard/bia` | The continuity table: RTO, RPO, MTPD, BCP and DRP per process |
 
 All of them are localised across the five supported locales.

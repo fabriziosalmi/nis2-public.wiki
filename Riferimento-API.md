@@ -149,15 +149,27 @@ Legenda colonna `Auth`: **Sessione** = cookie o `Bearer <jwt>`. **Chiave API** =
 
 | Metodo | Percorso | Descrizione | Auth |
 |---|---|---|---|
-| GET | `/api/v1/governance` | Ottiene i 30 elementi della checklist NIS2 Art. 21 con stati e statistiche | Sì |
+| GET | `/api/v1/governance` | Ottiene i 34 elementi della checklist NIS2 Art. 21 con stati e statistiche | Sì |
 | PATCH | `/api/v1/governance/{item_id}` | Aggiorna una voce della checklist (stato / responsabile / evidenza) | Sì |
 | POST | `/api/v1/governance/seed` | Popola la checklist dal template di governance | Sì |
+| POST | `/api/v1/governance/sync-template` | Aggiunge le voci del template mancanti e aggiorna il testo delle altre per codice voce; stato, responsabile ed evidenze restano (admin) | Sì |
 | GET | `/api/v1/governance/score` | Punteggio di conformità pesato (CRITICAL×3 / HIGH×2 / MEDIUM×1) | Sì |
 | POST | `/api/v1/governance/sync-risk` | Il **ponte** scanner→conformità: importa i finding aperti come evidenza ed eleva le voci della checklist interessate | Sì |
 | GET | `/api/v1/governance/risk-summary` | Segnali di rischio per sotto-paragrafo, derivati dai finding aperti | Sì |
 | POST | `/api/v1/governance/bulk-update` | Aggiorna più voci della checklist in una sola richiesta | Sì |
 | GET | `/api/v1/governance/subparagraphs` | Catalogo dei sotto-paragrafi dell'Art. 21(2) riconosciuti | Sì |
 | GET | `/api/v1/governance/by-subparagraph` | Voci della checklist raggruppate per sotto-paragrafo dell'Art. 21(2) | Sì |
+
+## Delibere degli organi
+
+Decisioni degli organi di amministrazione e direttivi (D.Lgs 138/2024, art. 23; NIS2 Art. 20). Il registro è di sola aggiunta: non esistono PATCH né DELETE, e il ruolo del database usato dall'applicazione non ha UPDATE né DELETE sulla tabella. Una correzione è una nuova delibera il cui `supersedes_id` indica quella che sostituisce; restano leggibili entrambe.
+
+| Metodo | Percorso | Descrizione | Auth |
+|---|---|---|---|
+| GET | `/api/v1/board-decisions` | Il registro, dalla più recente, con `superseded_by` sulle delibere sostituite. Filtri: `governance_item` (es. `G-03`), `acn_measure` (es. `GV.PO-01`) | Sì |
+| GET | `/api/v1/board-decisions/coverage` | Per ciascuna delle otto misure ACN che richiedono l'approvazione degli organi (Determinazione 379907/2025, allegati 1 e 2), la data dell'ultima delibera in vigore | Sì |
+| GET | `/api/v1/board-decisions/{id}` | Una delibera | Sì |
+| POST | `/api/v1/board-decisions` | Registra una delibera: `decided_on` (non nel futuro), `body`, `kind`, `title`, `text`, e facoltativi `minutes_ref`, `governance_items`, `acn_measures`, `supersedes_id`. Sostituire una delibera già sostituita restituisce 409 | Admin/Auditor |
 
 ## Chiavi API
 
@@ -183,7 +195,7 @@ Legenda colonna `Auth`: **Sessione** = cookie o `Bearer <jwt>`. **Chiave API** =
 |---|---|---|---|
 | GET | `/api/v1/audit-logs` | Elenca le voci di audit per l'organizzazione. Filtrabile. Impaginato | Sì |
 
-## Fornitori (Art. 18 Supply Chain)
+## Fornitori (Supply Chain, Art. 21(2)(d))
 
 | Metodo | Percorso | Descrizione | Auth |
 |---|---|---|---|
@@ -197,6 +209,8 @@ Legenda colonna `Auth`: **Sessione** = cookie o `Bearer <jwt>`. **Chiave API** =
 | DELETE | `/api/v1/vendors/{vendor_id}` | Rimuove un fornitore | Sì |
 | GET | `/api/v1/vendors/score-formula` | La formula di punteggio del rischio fornitori applicata dalla piattaforma, pubblicata perché un punteggio possa essere verificato a mano | Sì |
 
+Campi post-quantum, come la voce di governance G-34 chiede che il contratto li indichi: `pqc_roadmap_received_on` (data, non futura; vuota se la roadmap non è arrivata), `pqc_contract_clause` (booleano, predefinito false), `pqc_migration_deadline` (la data a cui il fornitore si è impegnato) e `pqc_cost_bearer` (`supplier`, `customer` o `shared`). Non entrano nel punteggio di rischio del fornitore.
+
 ## Analisi di Impatto Aziendale (BIA)
 
 | Metodo | Percorso | Descrizione | Auth |
@@ -208,11 +222,13 @@ Legenda colonna `Auth`: **Sessione** = cookie o `Bearer <jwt>`. **Chiave API** =
 | PATCH | `/api/v1/bia/{process_id}` | Aggiorna un processo aziendale (RTO / RPO / criticità / dipendenze) | Sì |
 | DELETE | `/api/v1/bia/{process_id}` | Rimuove un processo aziendale | Sì |
 
+`confidentiality_years` (da 0 a 100, facoltativo) indica per quanti anni i dati del processo devono restare riservati. La matrice segna ogni processo con `high_quantum_risk` da 10 anni in su, come li considera la EU PQC Coordinated Implementation Roadmap v1.1 (2025, sez. 4.2 e 5), e le sue statistiche contano a parte `high_quantum_risk` e `confidentiality_not_assessed`.
+
 ## Esportazione ACN (Italia)
 
 | Metodo | Percorso | Descrizione | Auth |
 |---|---|---|---|
-| GET | `/api/v1/acn-export/art18` | Esporta l'inventario dei fornitori (Art. 18) in JSON compatibile ACN | Sì |
+| GET | `/api/v1/acn-export/art18` | Esporta i fornitori rilevanti NIS (Determinazione ACN 314287/2026, art. 18) in JSON con i cinque campi del comma 1 | Sì |
 | GET | `/api/v1/acn-export/bia` | Esporta i dati BIA in JSON compatibile ACN | Sì |
 
 ## Scadenze di Conformità

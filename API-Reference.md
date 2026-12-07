@@ -149,15 +149,27 @@ Read-only endpoints under **scans / findings / assets** additionally accept a lo
 
 | Method | Path | Description | Auth |
 |---|---|---|---|
-| GET | `/api/v1/governance` | Get the 30-item NIS2 Art. 21 checklist with statuses + stats | Yes |
+| GET | `/api/v1/governance` | Get the 34-item NIS2 Art. 21 checklist with statuses + stats | Yes |
 | PATCH | `/api/v1/governance/{item_id}` | Update a checklist item (status / assignee / evidence) | Yes |
 | POST | `/api/v1/governance/seed` | Seed the checklist from the governance template | Yes |
+| POST | `/api/v1/governance/sync-template` | Add the template items the organization lacks and refresh the template text of the others by item ID; status, owner and evidence are kept (admin) | Yes |
 | GET | `/api/v1/governance/score` | Weighted compliance score (CRITICAL×3 / HIGH×2 / MEDIUM×1) | Yes |
 | POST | `/api/v1/governance/sync-risk` | The scanner→compliance **bridge**: pulls open findings in as evidence and escalates the affected checklist items | Yes |
 | POST | `/api/v1/governance/bulk-update` | Update several checklist items in one request | Yes |
 | GET | `/api/v1/governance/subparagraphs` | Catalogue of the recognised Art. 21(2) sub-paragraphs | Yes |
 | GET | `/api/v1/governance/by-subparagraph` | Checklist items grouped by Art. 21(2) sub-paragraph | Yes |
 | GET | `/api/v1/governance/risk-summary` | Per-sub-paragraph risk signals derived from open findings | Yes |
+
+## Board decisions
+
+Decisions of the management bodies (D.Lgs 138/2024, art. 23; NIS2 Art. 20). The register is append-only: there is no PATCH and no DELETE, and the database role of the application has neither UPDATE nor DELETE on the table. A correction is a new decision whose `supersedes_id` names the one it replaces; both stay readable.
+
+| Method | Path | Description | Auth |
+|---|---|---|---|
+| GET | `/api/v1/board-decisions` | The register, newest first, with `superseded_by` on each replaced decision. Filters: `governance_item` (e.g. `G-03`), `acn_measure` (e.g. `GV.PO-01`) | Yes |
+| GET | `/api/v1/board-decisions/coverage` | For each of the eight ACN measures that require approval by the management bodies (Determinazione 379907/2025, annexes 1 and 2), the date of the latest decision in force | Yes |
+| GET | `/api/v1/board-decisions/{id}` | One decision | Yes |
+| POST | `/api/v1/board-decisions` | Record a decision: `decided_on` (not in the future), `body`, `kind`, `title`, `text`, optional `minutes_ref`, `governance_items`, `acn_measures`, `supersedes_id`. Superseding a decision that is already superseded returns 409 | Admin/Auditor |
 
 ## API Keys
 
@@ -189,7 +201,7 @@ Every state-changing action under organizations / api-keys / auth (and increasin
 |---|---|---|---|
 | GET | `/api/v1/audit-logs` | List audit entries for the organization (admin or auditor). Filterable by `action`, `resource_type`, `user_id`. Paginated. Hydrates actor (user) email + name in one batch query | Yes |
 
-## Vendors (Art. 18 Supply Chain)
+## Vendors (Art. 21(2)(d) Supply Chain)
 
 | Method | Path | Description | Auth |
 |---|---|---|---|
@@ -203,6 +215,8 @@ Every state-changing action under organizations / api-keys / auth (and increasin
 | PATCH | `/api/v1/vendors/{vendor_id}` | Update vendor details, status, or security assessment | Yes |
 | DELETE | `/api/v1/vendors/{vendor_id}` | Remove a vendor | Yes |
 
+Post-quantum fields, as governance item G-34 asks a supplier contract to state them: `pqc_roadmap_received_on` (date, not in the future; empty when no roadmap was received), `pqc_contract_clause` (boolean, default false), `pqc_migration_deadline` (the date the supplier committed to) and `pqc_cost_bearer` (`supplier`, `customer` or `shared`). They do not enter the vendor risk score.
+
 ## Business Impact Analysis (BIA)
 
 | Method | Path | Description | Auth |
@@ -214,11 +228,13 @@ Every state-changing action under organizations / api-keys / auth (and increasin
 | PATCH | `/api/v1/bia/{process_id}` | Update a business process (RTO / RPO / criticality / dependencies) | Yes |
 | DELETE | `/api/v1/bia/{process_id}` | Remove a business process | Yes |
 
+`confidentiality_years` (0 to 100, optional) records how long the data of a process must stay confidential. The matrix marks each process with `high_quantum_risk` at 10 years or more, as the EU PQC Coordinated Implementation Roadmap v1.1 (2025) counts it (sec. 4.2 and 5), and its stats count `high_quantum_risk` and `confidentiality_not_assessed` apart.
+
 ## ACN Export (Italy)
 
 | Method | Path | Description | Auth |
 |---|---|---|---|
-| GET | `/api/v1/acn-export/art18` | Export Art. 18 vendor inventory in ACN-compatible JSON | Yes |
+| GET | `/api/v1/acn-export/art18` | Export the relevant NIS suppliers (ACN Determinazione 314287/2026, art. 18) as JSON with the five fields of its comma 1 | Yes |
 | GET | `/api/v1/acn-export/bia` | Export BIA data in ACN-compatible JSON | Yes |
 
 ## Compliance Deadlines
